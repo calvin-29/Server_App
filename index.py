@@ -1,10 +1,11 @@
 from tkinter import (Tk, Frame, Button, Label, filedialog, messagebox, 
                      Toplevel, Menu, Entry, Scrollbar, Canvas, PhotoImage)
 from flask import Flask, send_from_directory, render_template_string
-from multiprocessing import Process
+from multiprocessing import Process, freeze_support
 import webbrowser
 import os
 import json
+import sys
 
 # get data path
 data = {}
@@ -40,7 +41,7 @@ def save():
         json.dump(data, f, indent=2)
 
 def open_server(base_dir:str, port:int, debug:bool=False):
-        app = Flask(__name__)
+        app = Flask(f'server_{port}')
 
         # Serve static files (CSS, JS, images)
         @app.route("/<path:filename>")
@@ -53,10 +54,7 @@ def open_server(base_dir:str, port:int, debug:bool=False):
             index_path = os.path.join(base_dir, "index.html")
             if not os.path.exists(index_path):
                 return "index.html not found", 404
-            with open(index_path, "r", encoding="utf-8") as f:
-                html = f.read()
-
-            return render_template_string(html)
+            return send_from_directory(base_dir, "index.html")
     
         app.run(port=port, debug=debug, use_reloader=False)
 
@@ -127,6 +125,7 @@ class ServerFrame(Frame):
             i.destroy()
 
 if __name__ == "__main__":
+    freeze_support()
     print('Starting Application')
     def open_dialog():
         def check_input(parent: Toplevel):
@@ -217,7 +216,13 @@ if __name__ == "__main__":
     root.title('Server App')
     root.geometry('542x350')
     root.resizable(False, False)
-    root.iconphoto(True, PhotoImage(file='server.png'))
+    base = None
+    if hasattr(sys, "_MEIPASS"):
+        base = sys._MEIPASS #type: ignore
+    else:
+        base = os.path.dirname(__file__)
+    print(base)
+    root.iconphoto(True, PhotoImage(file=os.path.join(base, 'server.png')))
 
     # UI/UX 
     print(f"Setting up UI (Positioning window in {root.geometry()})")
